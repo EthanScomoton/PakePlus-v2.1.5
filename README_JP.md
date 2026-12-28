@@ -6,11 +6,6 @@
 
 ---
 
-<h4 align="right">
-<a href="https://github.com/Sjj1024/PacBao">English</a> 
-<a href="https://github.com/Sjj1024/PacBao/discussions/2" style="margin: 0 10px;" >中文</a> 
-<span>日本语</span>
-</h4>   
 <p align="center">
     <img src="https://github.com/Sjj1024/PacBao/raw/main/docs/static/imgs/PacBao.png" width=138/>
 </p>  
@@ -25,8 +20,9 @@
     <a href="https://hellogithub.com/repository/d148f8fac78b45fe9b94c82757c3f86b" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=d148f8fac78b45fe9b94c82757c3f86b&claim_uid=LXfeQOxRDEmSUGC&theme=small" alt="Featured｜HelloGitHub"></a>
 </p>
 
-<div align="left">PacBao は Mac、Windows、および Linux に対応しており、Android と iOS も間もなくサポート予定です。ローカルに複雑な依存環境をインストールする必要はなく、Github トークンだけで利用できます。また、PacBao 自体のサイズはわずか約5MBです。最新バージョンについては<a href="[#popular-packages](https://github.com/Sjj1024/PacBao/releases)">リリースページ</a>をご確認ください。また、PacBao Web 版も利用できます。<a href="URL_ADDRESS また、PacBao Web 版も利用できます。<a href="https://PacBao.pages.dev" target="_blank">PacBao Web</a>。
-<a href="#popular-packages">人気パッケージ</a>や<a href="#development">カスタム開発</a>については README をご覧ください。<a href="https://github.com/Sjj1024/PacBao/discussions">ディスカッションエリア</a>でご意見をお待ちしています。</div>
+
+以下は上流プロジェクトの例です。[上流のリリース](https://github.com/Sjj1024/PakePlus/releases)とこのブランチの成果物は異なります。このブランチでは[ローカルビルド手順](docs/guide/local.md)を参照してください。
+
 
 https://github.com/user-attachments/assets/b88bf541-0b26-4020-9eec-da79e1734fc9
 
@@ -119,64 +115,21 @@ PacBaoは、ARMとIntelの両アーキテクチャに対応したインストー
     </tr>
 </table>
 
-## 始める前に
+## このブランチのデスクトップ版をビルドする
 
-1. リリースページからアプリをダウンロードし、ダブルクリックしてインストールし、実行します：https://github.com/Sjj1024/PacBao/releases。 あるいは、ウェブ版を使ってもいいです：<a href="https://PacBao.pages.dev" target="_blank">PacBao Web</a>
+Node.js 22.14 以上、pnpm 10.34.10、安定版の Rust、Tauri 2 のシステム依存関係を用意し、リポジトリのルートで実行します。
 
-2. Github トークンを設定し、新しいプロジェクトを作成して設定を行います。Token 获取方法:  
-   <a href="https://sjj1024.github.io/PacBao/index_en.html">English</a> <a href="https://sjj1024.github.io/PacBao/index_zh.html" style="margin: 0 20px;">简体中文</a><a href="https://sjj1024.github.io/PacBao/index_ja.html">日本语</a>
-
-```
-Github トークン権限の説明：
-1. ベータ版に必要なトークン権限：
-All repositories：元のテンプレートリポジトリのフォーク
-Actions：GitHub アクションの管理
-Administration：リポジトリのフォークとファイル管理
-Contents：リポジトリ内容の追加/削除/修正/検索など
-Issues：PacBao への問題の提出
-
-1. クラシック版に必要なトークン権限：
-repo：テンプレートコードのフォークと管理
-workflow：ソフトウェアのコンパイルとリリース
-```
-
-1. 新しいウィンドウでアプリをプレビューし、パッケージングボタンをクリックしてアプリをビルドします。
-2. リリースページからアプリをダウンロード可能です。
-
-## よくある質問
-
-1. **Mac ユーザーはインストール時に「アプリが破損しています」という警告が表示される場合があります。** 「キャンセル」をクリックし、次のコマンドを実行してから、アプリを再度開いてください。(これは Mac 用のオフィシャル署名のためです。そのコストは年間 $99 です...そのため、必要な場合はオフィシャル署名を手動でバイパスして使用することができます。)
-
-```sh
-sudo xattr -r -d com.apple.quarantine /Applications/PacBao.app
-```
-
-2. **アプリをパッケージ化する際、Mac ユーザーはインストール時に「アプリが破損しています」という警告が表示される場合があります。** 「キャンセル」をクリックし、次のコマンドを実行してから、アプリを再度開いてください。
-
-```sh
-sudo xattr -r -d com.apple.quarantine /Applications/YourAppName.app
-```
-
-3. **プログラムの使用中に問題が発生した場合は、最新バージョンをダウンロードしてください。** 2025 年以前に開発されたバージョンは Tauri v1.0 に基づいていますが、2025 年には Tauri v2.0 にアップグレードされました。最新バージョンでも問題が解決しない場合は、詳細な情報を添えて Issue を提出してください。より迅速に更新・修正を行うことができます。
-
-4. GitHub トークンを追加すると、PacBao はあなたのリポジトリに PacBao リポジトリをフォークします。今後のすべてのプロジェクトはこのリポジトリに依存して作成およびコンパイルされるため、PacBao リポジトリを削除しないでください。
-
-## PacBao の開発
-
-PacBao をローカルで開発したい場合、まず環境を整えてください。Rust `>=1.63` と Node `>=16`（例：`16.18.1`）がコンピュータにインストールされていることを確認してください。インストールガイドについては、[Tauri ドキュメント](https://tauri.app/v1/guides/getting-started/prerequisites)をご参照ください。
-
-これらに不慣れな場合、上記のワンクリックパッケージングツールを試すのが良いでしょう。
-
-```sh
-# 依存関係のインストール
-pnpm i
-
-# ローカル開発 [右クリックでデバッグモードを開きます。]
-pnpm run dev
-
-# アプリのパッケージング
+~~~sh
+pnpm install --ignore-scripts --frozen-lockfile
+pnpm run verify
+pnpm test
 pnpm run build
-```
+pnpm exec tauri build --no-bundle -- --locked
+~~~
+
+`pnpm run dev` ではブラウザーでプレビューできます。ネイティブ版の起動には `pnpm run tauri:dev` を使います。ローカルでのパッケージ作成に GitHub トークンは不要です。macOS 向けのビルドと静的サイトの書き出しは[ビルド手順](docs/guide/local.md)をご覧ください。ダウンロードしたアプリがシステムの検証に失敗した場合は、配布元と署名を確認してください。
+
+エディターの検証に失敗した場合は、変更内容を別途保存し、同じコミットから `dist/` を復元してください。バックアップの手順は[保守メモ](MAINTENANCE.md)にあります。
 
 ## サポート
 

@@ -6,12 +6,6 @@ Start with the [build guide](docs/guide/local.md) or the [Chinese maintenance no
 
 ---
 
-<h4 align="right"> 
-<span href=".README.md">English</span> 
-<a href="https://ppofficial.netlify.app/zh/" 
-style="margin: 0 10px;" >简体中文</a> 
-<a href="https://github.com/Sjj1024/PabBao/discussions/108">日本语</a>
-</h4>  
 <p align="center">
     <img src="https://pakeplus.com/pplogo.png" width=300/>
 </p>
@@ -29,8 +23,9 @@ style="margin: 0 10px;" >简体中文</a>
     <!-- <a href="https://hellogithub.com/repository/d148f8fac78b45fe9b94c82757c3f86b" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=d148f8fac78b45fe9b94c82757c3f86b&claim_uid=LXfeQOxRDEmSUGC&theme=small" alt="Featured｜HelloGitHub"></a> -->
 </p>
 
-<div align="left">PacBao supports Mac, Windows, Linux, and Android & iOS. There’s no need to install complex dependencies locally, PacBao is only about 10MB in size. For the latest version, please see the <a href="[#popular-packages](https://github.com/Sjj1024/pakeplus/releases)">release page</a>. or visit: <a href="https://pakeplus.pages.dev" target="_blank">PacBao Web</a>. 
-Document: <a href="https://pakeplus.com/guide/" target="_blank">PacBao Guide</a></div>  
+
+The examples below come from the upstream project. [Upstream releases](https://github.com/Sjj1024/PakePlus/releases) use a separate build and version. For this branch, follow the local setup instructions in this README.
+
 <br>
 
 > Due to individuals using this project to package illegal software, which violates its intended purpose, the front-end code will no longer be open-source. If such behavior is found again, all code in this project will cease to be open-source. Please use this software legally and responsibly, or bear the consequences.
@@ -127,69 +122,21 @@ PacBao supports installation packages for both ARM and Intel architectures. Most
     </tr>
 </table>
 
-## Getting Started
+## Build this desktop branch
 
-1. Download the app from the release page：https://github.com/Sjj1024/PakePlus/releases,  
-   double-click to install, and run the app. or visit web:
+Install Node.js 22.14 or newer, pnpm 10.34.10, stable Rust and the Tauri 2 system dependencies. Run these commands from the repository root.
 
-<a href="https://pakeplus.pages.dev" target="_blank">PacBao Web</a>
-
-2. Configure GitHub token or use local packaging, create a new project, and set up the configurations. get token guide. (When using this software, please comply with relevant laws and regulations. If you use GitHub token to use this project, it will automatically star the project and the compilation results will be counted for success or failure to improve the project and obtain feedback. Packaging is for personal use only and should not be disseminated or used for commercial purposes. The packaged resources will be stored in your own Github open source repository and can be viewed by anyone. Therefore, please strictly follow the Github usage guidelines, otherwise you will be responsible for the consequences)
-
-<a href="https://sjj1024.github.io/PakePlus/index_en.html">English</a> <a href="https://PakePlus.com/zh/guide/token.html" style="margin: 0 50px;">简体中文</a><a href="https://sjj1024.github.io/PakePlus/index_ja.html">日本语</a>
-
-```
-Explanation of Github Token permissions:
-1. For the beta version, token permissions required:
-All repositories: Fork an original template repository
-Actions: Manage GitHub actions
-Administration: Fork and manage files in the repository
-Contents: Add, delete, modify, and find repository contents
-Issues: Submit issues to PacBao
-
-1. For the classic version, token permissions required:
-repo: Fork and manage template code
-workflow: Compile and release your software
-```
-
-3. You can preview the app in a new window and click the publish button to package the app.
-4. You can download the app from the release page.
-
-## FAQ
-
-1. Mac users may see an “App is damaged” warning on installation. click cancel and Run the following command, then reopen the app:（This is because the application requires an official signature to avoid the prompt of "The application is damaged" popping up after installation. However, the cost of the official signature is $99 per year... Therefore, it is necessary to manually bypass the signature to use it normally）
-
-```sh
-sudo xattr -r -d com.apple.quarantine /Applications/PacBao.app
-```
-
-1. When you package the app, Mac users may see an “App is damaged” warning on installation. click cancel and Run the following command, then reopen the app:
-
-```sh
-sudo xattr -r -d com.apple.quarantine /Applications/YourAppName.app
-```
-
-3. If you encounter any issues while using the program, please download the latest version, as versions developed before 2025 were based on Tauri v1.0. In 2025, Tauri was upgraded to v2.0. If the latest version still has issues, please submit an issue with detailed information so that we can update and resolve it more quickly.
-
-4. After you add the GitHub Token, PacBao will fork a PacBao repository into your own repository. All your future projects will rely on this repository for creation and compilation, so please do not delete your PacBao repository.
-
-## Custom Development
-
-If you want to Contribution PacBao, ensure your environment is prepared beforehand. Make sure Rust `>=1.63` and Node `>=16` (e.g., `16.18.1`) are installed on your computer. For installation guidance, please refer to the [Tauri Documentation](https://tauri.app/v1/guides/getting-started/prerequisites).
-
-If you’re unfamiliar with these, it’s best to try the one-click packaging tool above.
-
-```sh
-# Install dependencies
-pnpm i
-
-# Local development [Right-click to open debug mode.]
-pnpm run dev
-
-# Package the app
+~~~sh
+pnpm install --ignore-scripts --frozen-lockfile
+pnpm run verify
+pnpm test
 pnpm run build
+pnpm exec tauri build --no-bundle -- --locked
+~~~
 
-```
+`pnpm run dev` previews the editor in a browser. `pnpm run tauri:dev` starts the native editor. Use [the local guide](docs/guide/local.md) to build a macOS bundle or export your own static site. Local packaging does not require a GitHub token. If a downloaded package fails system verification, check its source and signature before using it.
+
+The archived editor is a build input. If verification fails, save any local changes before restoring `dist/` from the same commit. See [the maintenance notes](MAINTENANCE.md) for account operations and backups.
 
 All work is conducted openly on GitHub. Whether you are a core team member or an external contributor, all Pull Requests must go through the same review process.
 

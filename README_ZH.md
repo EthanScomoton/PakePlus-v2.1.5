@@ -6,11 +6,6 @@
 
 ---
 
-<h4 align="right"> 
-<a href="https://github.com/Sjj1024/PacBao">English</a> 
-<span style="margin: 0 10px;" >中文</span> 
-<a href="https://github.com/Sjj1024/PacBao/discussions/108">日本语</a>
-</h4>  
 <p align="center">
     <img src="https://github.com/Sjj1024/PacBao/raw/main/docs/static/imgs/PacBao.png" width=138/>
 </p>  
@@ -25,7 +20,9 @@
     <a href="https://hellogithub.com/repository/d148f8fac78b45fe9b94c82757c3f86b" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=d148f8fac78b45fe9b94c82757c3f86b&claim_uid=LXfeQOxRDEmSUGC&theme=small" alt="Featured｜HelloGitHub"></a>
 </p>
 
-<div align="left">PacBao 不仅支持 Mac、Windows 和 Linux，并且支持 Android 和 iOS。无需在本地安装任何依赖环境，只需要一个Github Token就可以了，而且PacBao本身也才仅仅5M左右小大，最新版本下载请看：<a href="[#popular-packages](https://github.com/Sjj1024/PacBao/releases)">发布地址</a>。或者访问网页版: <a href="https://PacBao.pages.dev" target="_blank">PacBao Web</a>。 查看 README 以获取<a href="#popular-packages">热门包</a>和<a href="#development">自定义开发</a>信息。欢迎在<a href="https://github.com/Sjj1024/PacBao/discussions">讨论区</a>分享你的建议。进微信交流群：<a href="https://PacBao.com/zh/exchange/">商业群聊</a></div>   
+
+下面的项目示例和[上游发行包](https://github.com/Sjj1024/PakePlus/releases)来自上游。这个分支请按[本机打包指南](docs/zh/guide/local.md)从源码构建。
+
 <br>
 
 > 因为有人使用本项目打包违法软件，违背了本项目的使用目的，所以本项目前端代码不再开源，如果再发现打包违法软件行为，本项目所有代码都将不再开源。请合法合规使用本软件，否则后果自负，且用且珍惜
@@ -121,46 +118,21 @@ PacBao支持arm和x64架构的安装包，流行的程序安装包仅仅包含�
     </tr>
 </table>
 
-## 开始之前
+## 从本分支构建桌面版
 
-1.从发布页面下载应用程序：https://github.com/Sjj1024/PacBao/releases，  
-双击安装并运行应用程序。
-或者使用网页版：<a href="https://PacBao.pages.dev" target="_blank">PacBao Web</a>
+准备 Node.js 22.14 以上、pnpm 10.34.10、稳定版 Rust 和 Tauri 2 系统依赖。在仓库根目录运行。
 
-## 常见问题
-
-1. **Mac 用户可能在安装时看到“应用已损坏”的警告。** 请点击“取消”，然后运行以下命令，再重新打开应用：(这是由于应用需要官方签名，才能避免安装后弹出“应用已损坏”的提示，但官方签名的费用每年 99 美元...因此，需要手动绕过签名以正常使用)
-
-```sh
-sudo xattr -r -d com.apple.quarantine /Applications/PacBao.app
-```
-
-2. **当你打包应用时，Mac 用户可能在安装时看到“应用已损坏”的警告。** 请点击“取消”，然后运行以下命令，输入电脑密码，再重新打开应用：
-
-```sh
-sudo xattr -r -d com.apple.quarantine /Applications/YourAppName.app
-```
-
-3. **如果您在使用该程序时遇到任何问题，请下载最新版本。** 2025 年之前开发的版本基于 Tauri v1.0，而在 2025 年，Tauri 已升级至 v2.0。如果最新版本仍然存在问题，请提交 Issue 并附上详细信息，以便我们能够更快地更新和解决问题。
-
-4. 当你添加 Github Token 之后，PacBao 会 Fork 一个 PacBao 仓库到你的仓库中，以后你的所有项目都会依赖这个仓库创建和编译，请勿删除你的 PacBao 仓库。
-
-## 开发 PacBao
-
-如果你想在本地开发 PacBao，在开始之前，准备好你的环境。确保你已在计算机上安装了 Rust `>=1.63` 和 Node `>=16`（例如 `16.18.1`）。有关安装指南，请参阅 [Tauri 文档](https://tauri.app/v1/guides/getting-started/prerequisites)。
-
-如果你不熟悉这些，最好尝试上述的一键打包工具。
-
-```sh
-# 安装依赖
-pnpm i
-
-# 本地开发 [右键单击以打开调试模式。]
-pnpm run dev
-
-# 打包应用程序
+~~~sh
+pnpm install --ignore-scripts --frozen-lockfile
+pnpm run verify
+pnpm test
 pnpm run build
-```
+pnpm exec tauri build --no-bundle -- --locked
+~~~
+
+`pnpm run dev` 只预览浏览器页面。打开原生编辑器用 `pnpm run tauri:dev`。本地打包不需要 GitHub 令牌。macOS 应用包和静态站导出见[本机打包指南](docs/zh/guide/local.md)。下载的程序未通过系统验证时，先核对来源和签名。
+
+编辑器原包校验失败时，先另存本地改动，再从同一提交恢复 `dist/`。账号操作和项目备份见[维护说明](MAINTENANCE.md)。
 
 ## 支持
 
