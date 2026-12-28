@@ -1,208 +1,355 @@
-use crate::command::cmds::{get_config_js, get_exe_dir, get_www_dir, load_man};
-use base64::{prelude::BASE64_STANDARD, Engine};
-use serde::{Deserialize, Serialize};
-use serde_json::{json, Error, Value};
+use crate::command::{cmds::load_man, download::web_address, files::component, server};
+use base64::{engine::general_purpose::STANDARD, Engine};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::{env, error::Error, fs, io};
 use tauri::{utils::config::WindowConfig, App, Url, WebviewUrl, WindowEvent};
 use tauri_plugin_store::StoreExt;
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Man {
-    pub name: String,
-    pub version: String,
-    pub description: String,
-    pub author: String,
-    pub license: String,
-    pub window: WindowConfig,
-    pub debug: bool,
-    pub icon: String,
+#[derive(Debug, Deserialize)]
+struct Man {
+    name: String,
+    window: WindowConfig,
+    #[serde(default)]
+    debug: bool,
+    #[cfg(windows)]
+    #[serde(default)]
+    icon: String,
 }
 
-pub fn append_param(original_url: &str, value: &str) -> String {
-    let separator = if original_url.contains('?') { "&" } else { "?" };
-    format!("{}{}args={}", original_url, separator, url_encode(value))
+pub fn validate_project(name: &str) -> Result<(), String> {
+    component(name).map_err(|e| e.to_string())?;
+    if name.starts_with('.') || name.eq_ignore_ascii_case("app_data") {
+        return Err("Choose a distinct project name".into());
+    }
+    Ok(())
 }
 
-pub fn url_encode(input: &str) -> String {
-    input
-        .bytes()
-        .map(|b| match b {
-            b'-' | b'_' | b'.' | b'~' | b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' => {
-                (b as char).to_string()
+pub fn check_window(config: &WindowConfig) -> Result<(), String> {
+    if !valid_size(config.width, config.height) {
+        return Err("Invalid window dimensions".into());
+    }
+    match &config.url {
+        WebviewUrl::External(url) if web_address(url) => Ok(()),
+        _ => Err("Expected an HTTP(S) page".into()),
+    }
+}
+
+fn valid_size(w: f64, h: f64) -> bool {
+    [w, h]
+        .iter()
+        .all(|value| value.is_finite() && *value > 0.0 && *value <= 32768.0)
+}
+
+fn read_pair(data: Option<Value>, x: &str, y: &str) -> Option<(f64, f64)> {
+    let data = data?;
+    let (a, b) = (data.get(x)?.as_f64()?, data.get(y)?.as_f64()?);
+    (a.is_finite() && b.is_finite()).then_some((a, b))
+}
+
+pub fn is_editor(url: &Url) -> bool {
+    if !url.username().is_empty() || url.password().is_some() {
+        return false;
+    }
+    let origin = (url.scheme(), url.host_str(), url.port());
+    matches!(
+        origin,
+        ("tauri", Some("localhost"), None) | ("http" | "https", Some("tauri.localhost"), None)
+    ) || (cfg!(debug_assertions) && origin == ("http", Some("127.0.0.1"), Some(1420)))
+}
+
+fn editor_path(args: Vec<String>) -> String {
+    let mut path = "index.html".to_string();
+    if !args.is_empty() {
+        let param = STANDARD.encode(args.join("|"));
+        let query = tauri::Url::parse("http://localhost/")
+            .map(|mut u| {
+                u.query_pairs_mut().append_pair("args", &param);
+                u.query().unwrap_or_default().to_owned()
+            })
+            .unwrap_or_default();
+        path.push('?');
+        path.push_str(&query);
+    }
+    path
+}
+
+// StoreBuilder ignores a failed load and can later save an empty map over the file.
+// Leave malformed, unreadable and linked files completely untouched.
+fn store_usable(path: &std::path::Path) -> bool {
+    match fs::symlink_metadata(path) {
+        Err(error) => error.kind() == io::ErrorKind::NotFound,
+        Ok(meta) if meta.is_file() => fs::File::open(path)
+            .ok()
+            .and_then(|file| {
+                serde_json::from_reader::<_, serde_json::Map<String, Value>>(file).ok()
+            })
+            .is_some(),
+        _ => false,
+    }
+}
+
+fn project_dir(binary_dir: &std::path::Path) -> io::Result<std::path::PathBuf> {
+    if binary_dir.ends_with("Contents/MacOS") {
+        let resources = binary_dir.with_file_name("Resources");
+        if resources.join("config").try_exists()? {
+            if !resources.join("config/man").is_file() {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "Missing project metadata",
+                ));
             }
-            _ => format!("%{:02X}", b),
-        })
-        .collect()
-}
-
-// handle something when start app
-pub async fn resolve_setup(app: &mut App) -> Result<(), Error> {
-    let args: Vec<String> = std::env::args().collect();
-    let args_str = args[1..].join("|");
-    let args_base64 = BASE64_STANDARD.encode(args_str.as_bytes());
-    let app_handle = app.handle();
-    let window_json = r#"
-        {
-            "title": "PakePlus",
-            "visible": false,
-            "url": "index.html",
-            "width": 1024,
-            "height": 720
-        }
-    "#;
-    let mut json_value: Value = serde_json::from_str(window_json)?;
-    if !args_base64.is_empty() {
-        if let Some(url) = json_value.get_mut("url") {
-            if let Some(original_url) = url.as_str() {
-                let new_url = append_param(original_url, args_base64.as_str());
-                *url = Value::String(new_url);
-            }
+            return Ok(resources);
         }
     }
+    // Existing local apps kept config next to the executable on every platform.
+    Ok(binary_dir.to_owned())
+}
+
+pub fn resolve_setup(app: &mut App) -> Result<(), Box<dyn Error>> {
+    let exe = env::current_exe()?;
+    let base = project_dir(exe.parent().ok_or("No executable directory")?)?;
+    let mut custom = String::new();
     let mut store_name = "app_data.json".to_string();
-    let mut config: WindowConfig = serde_json::from_value(json_value).unwrap();
-    // load man
-    let startup_dir = get_exe_dir(true);
-    let man = load_man(&startup_dir);
-    let man_content = man.unwrap();
-    // custom js
-    let mut contents = String::new();
-    #[cfg(target_os = "windows")]
-    let mut icon_bytes: Vec<u8> = Vec::new();
-    // let mut ico_byte =
-    if man_content.len() > 0 {
-        let mut man_config: Man = serde_json::from_str(&man_content).unwrap();
-        let www_dir = get_www_dir(&startup_dir);
-        let www_dir_str = www_dir.unwrap();
-        man_config.window.label = "main".to_string();
-        man_config.window.visible = false;
-        store_name = format!("{}.json", man_config.name.as_str());
-        if www_dir_str.len() > 0 {
-            man_config.window.url = WebviewUrl::External(Url::parse(&www_dir_str).unwrap());
+    #[cfg(windows)]
+    let mut icon = None;
+    let packaged = load_man(&base)?;
+    let mut config = if let Some(metadata) = packaged {
+        let man: Man = serde_json::from_str(&metadata)?;
+        validate_project(&man.name)?;
+        store_name = format!("{}.json", man.name);
+        let mut cfg = man.window;
+        cfg.label = "site".into();
+        cfg.additional_browser_args = None;
+        cfg.data_directory = None;
+        let www = base.join("config/www");
+        if www.try_exists()? {
+            let (port, _server) = server::start(&www)?;
+            cfg.url = WebviewUrl::External(Url::parse(&format!("http://127.0.0.1:{port}/"))?);
         }
-        config = man_config.window;
-        // custom js
-        let custom_js = get_config_js(&startup_dir);
-        if custom_js.is_ok() {
-            contents = custom_js.unwrap();
+        check_window(&cfg)?;
+        match fs::read_to_string(base.join("config/inject/custom.js")) {
+            Ok(data) => custom = data,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => (),
+            Err(e) => return Err(e.into()),
         }
-        // debug
-        if man_config.debug {
-            contents += "var vConsole = new window.VConsole();";
+        if man.debug {
+            custom.push_str(
+                "\n;if (window.VConsole) { window.__pakeConsole = new window.VConsole(); }",
+            );
         }
-        // icon
-        #[cfg(target_os = "windows")]
-        if man_config.icon.len() > 0 {
-            let icon_base64 = BASE64_STANDARD.decode(man_config.icon.trim());
-            icon_bytes = icon_base64.unwrap();
+        #[cfg(windows)]
+        if !man.icon.is_empty() {
+            icon = Some(
+                tauri::image::Image::from_bytes(&STANDARD.decode(man.icon.trim())?)?.to_owned(),
+            );
         }
-    }
-    // init window
-    let window = tauri::WebviewWindowBuilder::from_config(app_handle, &config)
-        .unwrap()
-        .initialization_script(contents.as_str())
-        .build()
-        .unwrap();
-    let store = app.store(store_name).unwrap();
-    // store.clear();
-    let window_size: Option<serde_json::Value> = store.get("window_size");
-    let mut width = 0.0;
-    let mut height = 0.0;
-    if let Some(window_size) = window_size {
-        let size = window_size.as_object().unwrap();
-        width = size["width"].as_f64().unwrap();
-        height = size["height"].as_f64().unwrap();
-    }
-
-    #[cfg(target_os = "windows")]
-    if icon_bytes.len() > 0 {
-        use tauri::image::Image;
-        let png_image = Image::from_bytes(&icon_bytes).unwrap();
-        window.set_icon(png_image).unwrap();
-    }
-
-    let window_position: Option<serde_json::Value> = store.get("window_position");
-    let mut x = 0.0;
-    let mut y = 0.0;
-
-    // println!("windows_position: {:?}", window_position);
-    if let Some(window_position) = window_position {
-        let position = window_position.as_object().unwrap();
-        x = position["x"].as_f64().unwrap();
-        y = position["y"].as_f64().unwrap();
-    }
-
-    // position
-    if config.center || x <= 0.0 || y <= 0.0 {
-        window.center().unwrap();
+        cfg
     } else {
-        window
-            .set_position(tauri::PhysicalPosition::new(x, y))
-            .unwrap();
+        let args = env::args_os()
+            .skip(1)
+            .map(|s| s.to_string_lossy().into_owned())
+            .collect();
+        serde_json::from_value(
+            json!({"label":"main","title":"PakePlus","url":editor_path(args),"width":1024,"height":720}),
+        )?
+    };
+    config.visible = false;
+    let editor = config.label == "main";
+    let window = tauri::WebviewWindowBuilder::from_config(app, &config)?
+        .on_navigation(move |url| {
+            if editor {
+                is_editor(url)
+            } else {
+                web_address(url)
+            }
+        })
+        .initialization_script(custom)
+        .build()?;
+    #[cfg(windows)]
+    if let Some(image) = icon {
+        window.set_icon(image)?;
     }
 
+    let store = tauri_plugin_store::resolve_store_path(app.handle(), &store_name)
+        .ok()
+        .filter(|path| store_usable(path))
+        .and_then(|_| app.store(store_name).ok());
+    let Some(store) = store else {
+        eprintln!("Layout was not loaded. Check app data before saving a new layout.");
+        window.set_title(&format!("{} — Layout not saved", config.title))?;
+        window.center()?;
+        window.show()?;
+        window.set_focus()?;
+        return Ok(());
+    };
+    let size =
+        read_pair(store.get("window_size"), "width", "height").filter(|&(w, h)| valid_size(w, h));
+    let position = read_pair(store.get("window_position"), "x", "y");
+    let visible = position.filter(|&(x, y)| {
+        window.available_monitors().is_ok_and(|screens| {
+            screens.iter().any(|screen| {
+                let p = screen.position();
+                let s = screen.size();
+                x >= p.x as f64
+                    && x < p.x as f64 + s.width as f64
+                    && y >= p.y as f64
+                    && y < p.y as f64 + s.height as f64
+            })
+        })
+    });
     if config.fullscreen
         || store
             .get("fullscreen")
-            .unwrap_or(serde_json::Value::Bool(false))
-            .as_bool()
-            .unwrap()
+            .and_then(|s| s.as_bool())
+            .unwrap_or(false)
     {
-        window.set_fullscreen(true).unwrap();
+        window.set_fullscreen(true)?;
     } else if config.maximized
         || store
             .get("maximized")
-            .unwrap_or(serde_json::Value::Bool(false))
-            .as_bool()
-            .unwrap()
+            .and_then(|s| s.as_bool())
+            .unwrap_or(false)
     {
-        window.maximize().unwrap();
-    } else if width > 0.0 && height > 0.0 {
-        window
-            .set_size(tauri::PhysicalSize::new(width, height))
-            .unwrap();
-    }
-    let window_clone = window.clone();
-    window.on_window_event(move |event| {
-        if let WindowEvent::Resized(size) = event {
-            // println!("window_size: {:?}", size);
-            if window_clone.is_maximized().unwrap_or(false) {
-                let _ = store.set("maximized", true);
-            } else if size.width > 0
-                && size.height > 0
-                && !window_clone.is_minimized().unwrap_or(false)
-            {
-                let _ = store.set(
-                    "window_size",
-                    json!({
-                        "width": size.width,
-                        "height": size.height
-                    }),
-                );
-                let _ = store.set("maximized", false);
-            }
-            if window_clone.is_fullscreen().unwrap_or(false) {
-                // println!("Window entered fullscreen mode.");
-                let _ = store.set("fullscreen", true);
-            } else {
-                let _ = store.set("fullscreen", false);
-            }
-        } else if let WindowEvent::Moved(position) = event {
-            // println!("window_position: {:?}", position);
-            if position.x > 0
-                && position.y > 0
-                && !window_clone.is_minimized().unwrap_or(false)
-                && !window_clone.is_maximized().unwrap_or(false)
-            {
-                let _ = store.set(
-                    "window_position",
-                    json!({ "x": position.x, "y": position.y }),
-                );
-            }
-        } else if let WindowEvent::DragDrop(drag_drop) = event {
-            println!("drag_drop: {:?}", drag_drop);
+        window.maximize()?;
+    } else {
+        if let Some((width, height)) = size {
+            window.set_size(tauri::PhysicalSize::new(width, height))?;
         }
+        if let Some((x, y)) = visible.filter(|_| !config.center) {
+            window.set_position(tauri::PhysicalPosition::new(x, y))?;
+        } else {
+            window.center()?;
+        }
+    }
+    let current = window.clone();
+    window.on_window_event(move |event| match event {
+        WindowEvent::Resized(s) if !current.is_minimized().unwrap_or(false) => {
+            let maximized = current.is_maximized().unwrap_or(false);
+            let fullscreen = current.is_fullscreen().unwrap_or(false);
+            store.set("maximized", json!(maximized));
+            store.set("fullscreen", json!(fullscreen));
+            if !maximized && !fullscreen && s.width > 0 && s.height > 0 {
+                store.set("window_size", json!({"width":s.width,"height":s.height}));
+            }
+        }
+        WindowEvent::Moved(p)
+            if !current.is_minimized().unwrap_or(false)
+                && !current.is_maximized().unwrap_or(false)
+                && !current.is_fullscreen().unwrap_or(false) =>
+        {
+            store.set("window_position", json!({"x":p.x,"y":p.y}));
+        }
+        _ => {}
     });
-    window.show().unwrap();
-    window.set_focus().unwrap();
+    window.show()?;
+    window.set_focus()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn invalid_layout_files_are_never_opened_for_writing() {
+        let t = tempfile::tempdir().unwrap();
+        let path = t.path().join("layout.json");
+        assert!(store_usable(&path));
+        assert!(!store_usable(t.path()));
+        for source in ["", "{", "[]", "null", "1"] {
+            fs::write(&path, source).unwrap();
+            assert!(!store_usable(&path));
+            assert_eq!(fs::read_to_string(&path).unwrap(), source);
+        }
+        fs::write(&path, r#"{"fullscreen":false}"#).unwrap();
+        assert!(store_usable(&path));
+        #[cfg(unix)]
+        {
+            let link = t.path().join("link");
+            std::os::unix::fs::symlink(&path, &link).unwrap();
+            assert!(!store_usable(&link));
+        }
+    }
+    #[test]
+    fn stored_state_has_to_be_numeric_and_usable() {
+        for invalid in [
+            json!(null),
+            json!(false),
+            json!({"width":"123"}),
+            json!({"height":1}),
+        ] {
+            assert!(read_pair(Some(invalid), "width", "height").is_none());
+        }
+        assert_eq!(
+            read_pair(Some(json!({"x":-12,"y":0})), "x", "y"),
+            Some((-12., 0.))
+        );
+        for size in [0., -1., 32769., f64::INFINITY, f64::NAN] {
+            assert!(!valid_size(size, 600.));
+        }
+        assert!(valid_size(1., 32768.));
+    }
+    #[test]
+    fn editor_is_not_a_remote_site() {
+        for input in [
+            "https://example.org/",
+            "http://127.0.0.1:1421/",
+            "file:///tmp/index.html",
+            "https://tauri.localhost.example/",
+        ] {
+            assert!(!is_editor(&Url::parse(input).unwrap()));
+        }
+        assert!(is_editor(
+            &Url::parse("tauri://localhost/index.html").unwrap()
+        ));
+        assert_eq!(
+            is_editor(&Url::parse("http://127.0.0.1:1420/").unwrap()),
+            cfg!(debug_assertions)
+        );
+        assert!(validate_project("../name").is_err());
+        assert!(validate_project("app_data").is_err());
+        assert!(validate_project("演示 1").is_ok());
+    }
+    #[test]
+    fn startup_parameters_roundtrip() {
+        assert_eq!(editor_path(vec![]), "index.html");
+        let path = editor_path(vec!["中文?x".into(), "a&b".into()]);
+        let url = Url::parse(&format!("http://localhost/{path}")).unwrap();
+        let (key, value) = url.query_pairs().next().unwrap();
+        assert_eq!(key, "args");
+        assert_eq!(
+            STANDARD.decode(value.as_bytes()).unwrap(),
+            "中文?x|a&b".as_bytes()
+        );
+    }
+    #[test]
+    fn both_legacy_and_signed_app_layouts_are_understood() -> io::Result<()> {
+        let t = tempfile::tempdir()?;
+        let binary = t.path().join("Example.app/Contents/MacOS");
+        let resources = binary.with_file_name("Resources");
+        fs::create_dir_all(binary.join("config"))?;
+        fs::write(binary.join("config/man"), "old")?;
+        assert_eq!(project_dir(&binary)?, binary);
+        fs::create_dir_all(resources.join("config"))?;
+        assert!(project_dir(&binary).is_err());
+        fs::write(resources.join("config/man"), "new")?;
+        assert_eq!(project_dir(&binary)?, resources);
+        Ok(())
+    }
+    #[test]
+    fn missing_and_malformed_man_are_distinct() {
+        let t = tempfile::tempdir().unwrap();
+        assert!(load_man(t.path()).unwrap().is_none());
+        fs::create_dir(t.path().join("config")).unwrap();
+        fs::write(t.path().join("config/man"), b"???").unwrap();
+        assert!(load_man(t.path()).is_err());
+        fs::write(
+            t.path().join("config/man"),
+            STANDARD.encode(include_str!("../../data/man.json")),
+        )
+        .unwrap();
+        let cfg: Man = serde_json::from_str(&load_man(t.path()).unwrap().unwrap()).unwrap();
+        assert_eq!(cfg.name, "TauriMan");
+        assert!(check_window(&cfg.window).is_ok());
+    }
 }

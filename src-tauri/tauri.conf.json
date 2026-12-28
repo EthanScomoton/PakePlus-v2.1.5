@@ -4,8 +4,10 @@
     "version": "../package.json",
     "identifier": "com.pakeplus.pacbao",
     "build": {
-        "devUrl": "http://localhost:1420",
-        "frontendDist": "../dist"
+        "beforeDevCommand": "pnpm run dev",
+        "devUrl": "http://127.0.0.1:1420",
+        "beforeBuildCommand": "pnpm run build",
+        "frontendDist": "../build/web"
     },
     "app": {
         "security": {
@@ -13,68 +15,14 @@
                 "enable": true,
                 "scope": {
                     "allow": [
-                        "$APPCONFIG/**",
-                        "$APPLOCALDATA/**",
-                        "$APPCACHE/**",
                         "$APPDATA/**",
-                        "$APPLOG/**",
-                        "$AUDIO/**",
-                        "$CACHE/**",
-                        "$CONFIG/**",
-                        "$DATA/**",
-                        "$LOCALDATA/**",
-                        "$DESKTOP/**",
-                        "$DOCUMENT/**",
-                        "$DOWNLOAD/**",
-                        "$EXE/**",
-                        "$FONT/**",
-                        "$HOME/**",
-                        "$PICTURE/**",
-                        "$PUBLIC/**",
-                        "$RUNTIME/**",
-                        "$ASSETS/**",
-                        "$VIDEO/**",
-                        "$TEMP/**",
-                        "$RESOURCE/../**",
-                        "$ASSETS/**",
-                        "$TEMPLATE/**",
-                        "**",
-                        "asset://localhost/**"
-                    ],
-                    "scope": [
-                        "$APPCONFIG/**",
-                        "$APPLOCALDATA/**",
                         "$APPCACHE/**",
-                        "$APPDATA/**",
-                        "$APPLOG/**",
-                        "$AUDIO/**",
-                        "$CACHE/**",
-                        "$CONFIG/**",
-                        "$DATA/**",
-                        "$LOCALDATA/**",
-                        "$DESKTOP/**",
-                        "$DOCUMENT/**",
-                        "$DOWNLOAD/**",
-                        "$EXE/**",
-                        "$FONT/**",
-                        "$HOME/**",
-                        "$PICTURE/**",
-                        "$PUBLIC/**",
-                        "$RUNTIME/**",
-                        "$ASSETS/**",
-                        "$VIDEO/**",
-                        "$TEMP/**",
-                        "$RESOURCE/../**",
-                        "$ASSETS/**",
-                        "$TEMPLATE/**",
-                        "**",
-                        "asset://localhost/**"
-                    ],
-                    "enable": true
+                        "$APPLOCALDATA/**",
+                        "$RESOURCE/data/**"
+                    ]
                 }
             },
-            "csp": "default-src 'self' asset: 'unsafe-inline' customprotocol://* http://localhost:* ws:localhost:* 'unsafe-eval' ipc: http://ipc.localhost *; script-src 'self' https://www.googletagmanager.com 'unsafe-inline' *; connect-src 'self' http://localhost:* ws:localhost:* ipc://localhost https://api.github.com https://www.google-analytics.com https://google-analytics.com https://PakePlus.com https://PacBao.com http://ipc.localhost customprotocol://* https://www.PakePlus.com *; img-src 'self' https://avatars.githubusercontent.com https://www.googletagmanager.com asset: http://asset.localhost blob: data: http://asset.localhost *; font-src 'self' asset: http://localhost data: *;",
-            "dangerousDisableAssetCspModification": true
+            "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: asset: http://asset.localhost blob: data:; connect-src 'self' https: ipc: http://ipc.localhost http://127.0.0.1:*; font-src 'self' data:; frame-src https: http://127.0.0.1:*; object-src 'none'; base-uri 'self'"
         },
         "withGlobalTauri": true
     },
@@ -85,12 +33,7 @@
         "updater": {
             "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI0MkI3NDVCOUM2NDE1QTgKUldTb0ZXU2NXM1FydEsrN29Edjg2c0kxZmk1YWpRa3ZUMjE1S2NLeGVFRkJRWW1SSnhXQ2F3S0EK",
             "endpoints": [
-                "https://gh-proxy.com/github.com/Sjj1024/PakePlus/releases/latest/download/ppupdate.json",
-                "https://gh-proxy.org/http://github.com/Sjj1024/PakePlus/releases/latest/download/ppupdate.json",
-                "https://hk.gh-proxy.org/http://github.com/Sjj1024/PakePlus/releases/latest/download/ppupdate.json",
-                "https://cdn.gh-proxy.org/http://github.com/Sjj1024/PakePlus/releases/latest/download/ppupdate.json",
-                "https://edgeone.gh-proxy.org/http://github.com/Sjj1024/PakePlus/releases/latest/download/ppupdate.json",
-                "https://pbrivate.netlify.app/pakeplus/ppupdate.json"
+                "https://github.com/Sjj1024/PakePlus/releases/latest/download/ppupdate.json"
             ],
             "windows": {
                 "installMode": "passive"

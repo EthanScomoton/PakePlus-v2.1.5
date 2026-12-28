@@ -3,8 +3,11 @@
     "bundle": {
         "active": true,
         "targets": "all",
-        "resources": ["./data/man.json", "./data/vconsole.min.js"],
-        "createUpdaterArtifacts": true,
+        "resources": [
+            "./data/man.json",
+            "./data/vconsole.min.js"
+        ],
+        "createUpdaterArtifacts": false,
         "icon": [
             "icons/32x32.png",
             "icons/128x128.png",

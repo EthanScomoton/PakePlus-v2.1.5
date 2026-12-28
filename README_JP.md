@@ -1,3 +1,11 @@
+## PakePlus 2.1.5 デスクトップ版の保守ブランチ
+
+[ビルド手順（英語）](docs/guide/local.md)と[保守メモ（中国語）](MAINTENANCE.md)をご覧ください。元の Vue エントリーが含まれていないため、保存済みのエディターを検証し、Rust のデスクトップアプリに組み込みます。以下の紹介文、ダウンロード先、クラウドの手順は上流プロジェクトのものです。このブランチのインストーラーは公開していません。
+
+[English](README.md) · [中文说明](README_ZH.md)
+
+---
+
 <h4 align="right">
 <a href="https://github.com/Sjj1024/PacBao">English</a> 
 <a href="https://github.com/Sjj1024/PacBao/discussions/2" style="margin: 0 10px;" >中文</a> 

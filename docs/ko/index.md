@@ -1,91 +1,27 @@
 ---
-# https://vitepress.dev/reference/default-theme-home-page
 layout: home
-
 hero:
-    name: 'PakePlus'
-    text: 'Turn Web into desktop & mobile apps'
-    tagline: Package Web/Vue/React projects into desktop/mobile apps in minutes
+    name: PakePlus
+    text: 웹사이트를 데스크톱 앱으로
+    tagline: 폴더나 웹 주소를 선택하고 미리 본 다음 이 컴퓨터에서 사용할 앱을 만드세요.
     image:
         src: ../pplogo.png
         alt: PakePlus
     actions:
         - theme: brand
-          text: Download
-          link: /download/
-        - theme: brand
-          text: WebBeta
-          link: https://PakePlus.netlify.app/
-        - theme: brand
-          text: Guide
+          text: 로컬 빌드 안내(영어)
+          link: /guide/local
+        - theme: alt
+          text: 원본 배포판
+          link: /download
+        - theme: alt
+          text: 사용 안내(영어)
           link: /guide/
-
 features:
-    - title: Open Source
-      details: PakePlus is open source and you can find its source code on GitHub
-      icon: 🐙
-    - title: Cross Platform
-      details: Windows/macOS/Linux/Android/iOS are all supported
-      icon: 💻
-    - title: Small Size
-      details: The size is smaller than Electron package by about 20 times (less than 5M!)
-      icon: 🚀
-    - title: Mobile Support
-      details: Use native framework to package Android and iOS APP, which is smaller and faster
-      icon: 📲
-    - title: Easy to Use
-      details: UI is simple, no need to install any development environment, save time and save money
-      icon: 📦
-    - title: Simultaneous Compilation
-      details: Just minutes, one click to compile multiple platforms, no environment and time anxiety
-      icon: 🧘‍♀️
-    - title: Internationalization
-      details: Support internationalization, friendly to global users
-      icon: 🌍
-    - title: Customization
-      details: You can customize the application icon, application name, and inject JavaScript code
-      icon: 🎨
-    - title: Static File Support
-      details: Support packaging static html files or Vue/React projects compiled dist
-      icon: 🍀
-    - title: Local Build
-      details: Supports local packaging and does not require environments. only takes 30 seconds
-      icon: 🍔
-    - title: Without Token
-      details: It's okay without Token, local packaging is simple, and no Token is needed
-      icon: 🥥
-    - title: Support Apis
-      details: Support calling system Apis in JS scripts, such as downloading files, etc
-      icon: ⚔️
-    - title: Debug Support
-      details: Support debug mode, whether in preview or release, you can find bugs
-      icon: 🐞
-    - title: Data Security
-      details: PakePlus will not upload any data, all data is stored on your computer
-      icon: 🔒
-    - title: Technical Support
-      details: If you encounter any problems during use, you can chat with us
-      icon: 💬
+    - title: 사이트 준비
+      details: index.html과 리소스가 들어 있는 폴더를 선택하거나 주소를 입력하세요.
+    - title: 미리 보기
+      details: 창 크기와 아이콘, 스크립트를 확인하세요.
+    - title: 앱 저장
+      details: 웹사이트 폴더 밖에 저장하세요. 기존 앱을 유지하려면 새 이름을 선택하세요.
 ---
-
-<div :class="$style.buildInfo">
-    <span :class="$style.buildTime">Built Time：{{ data.buildTime }}</span>
-</div>
-
-<script setup>
-import { data } from '../static/js/buildtime.data.ts'
-</script>
-
-<style module>
-
-.buildInfo{
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-end;
-    margin-top: 20px;
-}
-
-.buildTime{
-    color: gray;
-}
-</style>

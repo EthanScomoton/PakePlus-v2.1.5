@@ -1,75 +1,46 @@
-const fs = require('fs')
-const path = require('path')
+const fs = require('node:fs/promises')
+const path = require('node:path')
 const sharp = require('sharp')
 const png2icons = require('png2icons')
 
-// 输入 PNG 文件路径
-const inputPath = path.join(__dirname, '../app-icon.png')
-// const inputPath = path.join(__dirname, './PacBaoicon.png')
-// 临时输出带圆角和 padding 的 PNG 文件路径
-const processedOutputPath = path.join(__dirname, './processed-image.png')
-// 输出 ICNS 文件路径
-const icnsOutputPath = path.join(__dirname, '../src-tauri/icons/icon.icns')
+async function createIcon(source, destination) {
+    const sourceStat = await fs.stat(source)
+    const existing = await fs.lstat(destination).catch(error=>{
+        if (error.code !== 'ENOENT') throw error
+    })
+    if (existing && (!existing.isFile() ||
+        (existing.dev === sourceStat.dev && existing.ino === sourceStat.ino))) {
+        throw new Error('Select a separate ICNS output file')
+    }
+    const input = await fs.readFile(source)
+    if ((await sharp(input).metadata()).format !== 'png') throw new Error('Expected a PNG source')
+    const background = {r:0, g:0, b:0, alpha:0}
+    const mask = Buffer.from('<svg width="824" height="824" xmlns="http://www.w3.org/2000/svg"><rect width="824" height="824" rx="200" ry="200"/></svg>')
+    const rounded = await sharp(input)
+        .resize({width:824,height:824,fit:'contain',background}).ensureAlpha()
+        .composite([{input:mask,blend:'dest-in'}]).png().toBuffer()
+    const png = await sharp(rounded)
+        .extend({top:100,bottom:100,left:100,right:100,background}).png().toBuffer()
+    const icns = png2icons.createICNS(png,1,0)
+    if (!icns || icns.length <= 8 || icns.toString('ascii',0,4) !== 'icns' ||
+        icns.readUInt32BE(4) !== icns.length) throw new Error('Invalid ICNS output')
+    const parent = path.dirname(destination)
+    const stage = await fs.mkdtemp(path.join(parent,'.pake-icon-'))
+    try {
+        const next = path.join(stage,'icon.icns')
+        await fs.writeFile(next,icns,{flag:'wx'})
+        await fs.rename(next,destination)
+    } finally {
+        await fs.rm(stage,{recursive:true,force:true})
+    }
+}
 
-// 给图片添加圆角并添加 padding
-sharp(inputPath)
-    .resize({
-        // 确保图片尺寸一致
-        width: 1024,
-        height: 1024,
-        fit: 'contain',
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
+module.exports = {createIcon}
+if (require.main === module) {
+    const input = process.argv[2] ?? path.join(__dirname,'../app-icon.png')
+    const output = process.argv[3] ?? path.join(__dirname,'../src-tauri/icons/icon.icns')
+    createIcon(input,output).then(()=>console.log('Created',output)).catch(error=>{
+        console.error('Icon creation failed:',error.message)
+        process.exitCode=1
     })
-    .composite([
-        // rx ry是圆角半径
-        {
-            input: Buffer.from(
-                `<svg>
-         <rect x="0" y="0" width="1024" height="1024" rx="250" ry="250" />
-       </svg>`
-            ),
-            blend: 'dest-in',
-        },
-    ])
-    // top/bottom/left/right 是 padding
-    .extend({
-        top: 120,
-        bottom: 120,
-        left: 120,
-        right: 120,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-    })
-    .toFile(processedOutputPath)
-    .then(() => {
-        console.log(
-            'Image processing complete with rounded corners and padding.'
-        )
-
-        // 读取处理后的 PNG 文件
-        fs.readFile(processedOutputPath, (err, data) => {
-            if (err) {
-                console.error('Error reading processed PNG file:', err)
-                return
-            }
-
-            // 转换 PNG 到 ICNS 格式
-            const icnsBuffer = png2icons.createICNS(data, 1, 0)
-            if (icnsBuffer) {
-                fs.writeFile(icnsOutputPath, icnsBuffer, (writeErr) => {
-                    if (writeErr) {
-                        console.error('Error writing ICNS file:', writeErr)
-                    } else {
-                        console.log(
-                            'ICNS file created successfully:',
-                            icnsOutputPath
-                        )
-                    }
-                })
-            } else {
-                console.error('Failed to convert PNG to ICNS.')
-            }
-        })
-    })
-    .catch((err) => {
-        console.error('Error during image processing:', err)
-    })
+}

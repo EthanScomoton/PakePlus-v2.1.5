@@ -1,15 +1,9 @@
-<div :class="$style.down">
-  <DownPage />
-</div>
+---
+title: 上游下载
+layout: doc
+---
+<DownPage />
 
 <script setup>
 import DownPage from '../../components/down.vue'
 </script>
-
-<style module>
-.down {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-</style>

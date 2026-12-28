@@ -59,3 +59,11 @@ docs/.vitepress/temp
 # tauri
 src-tauri/target
 target
+
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+*.timestamp-*.mjs
+scripts/processed-image.png

@@ -1,74 +1,45 @@
-const initLang = () => {
-    const isFirst = sessionStorage.getItem('first_visit')
-    if (isFirst) {
-        console.log('cookieLang is not empty')
-    } else {
-        const browserLang = navigator.language
-        const isChinese = window.location.href.includes('zh')
-        if (browserLang === 'zh-CN') {
-            if (!isChinese) {
-                const path = window.location.pathname
-                const newUrl = `/zh${path}`
-                window.location.href = newUrl
-            }
-        } else {
-            if (isChinese) {
-                const path = window.location.pathname
-                const newUrl = path.replace('/zh', '')
-                console.log('else newUrl', newUrl)
-                window.location.href = newUrl
-            } else {
-                return
-            }
-        }
-        sessionStorage.setItem('first_visit', 'true')
-    }
-}
-
-const createNotes = (title, content, okText, openUrl) => {
-    const modal = document.createElement('div')
-    modal.className = 'modalBox'
-    // modal content
-    modal.innerHTML = `
-    <div class="modalContent">
-        <h1 class="modalTitle">${title}</h1>
-        <p class="modalNotes">${content}</p>
-        <div class="modalButtons">
-            <button id="modalOk">${okText}</button>
-        </div>
-    </div>
-    `
-    // add to document
-    document.body.appendChild(modal)
-    // add click event
-    document.getElementById('modalOk').addEventListener('click', () => {
-        modal.remove()
-        if (openUrl) {
-            window.open(openUrl, '_blank')
-        }
+// Explicit language choices, path, query and hash belong to the visitor.
+async function showNotice() {
+    const response = await fetch(new URL('./ppnotes.json', import.meta.url), {
+        signal: AbortSignal.timeout(5000), redirect: 'error',
     })
-}
-
-const initNotes = async () => {
-    const ppnotesJson = await fetch('/ppnotes.json')
-    const ppnotesJsonData = await ppnotesJson.json()
-    console.log('ppnotesJsonData', ppnotesJsonData)
-    const isChinese = window.location.href.includes('zh')
-    const contentValue = isChinese ? ppnotesJsonData.zh : ppnotesJsonData.en
-    const titleValue = isChinese ? 'PackPlus公告' : 'PakePlus Notice'
-    const okTextValue = isChinese ? '确定' : 'OK'
-    if (ppnotesJsonData.show) {
-        createNotes(
-            titleValue,
-            contentValue,
-            okTextValue,
-            ppnotesJsonData.openUrl
-        )
-    } else {
-        console.log('ppnotesJsonData.show is false')
+    if (!response.ok) return
+    const notice = await response.json()
+    if (notice?.show !== true) return
+    const zh = document.documentElement.lang.startsWith('zh')
+    const message = zh ? notice.zh : notice.en
+    if (typeof message !== 'string' || !message.trim()) return
+    const dialog = document.createElement('dialog')
+    dialog.className = 'pp-notice'
+    dialog.setAttribute('aria-labelledby','pp-notice-title')
+    const heading = document.createElement('h2')
+    heading.id = 'pp-notice-title'
+    heading.textContent = zh ? 'PakePlus 公告' : 'PakePlus notice'
+    const text = document.createElement('p')
+    text.textContent = message
+    dialog.append(heading,text)
+    if (typeof notice.openUrl === 'string' && notice.openUrl) {
+        try {
+            const url = new URL(notice.openUrl)
+            if (url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+                (url.hostname === 'www.pakeplus.com' ||
+                    (url.hostname === 'github.com' && url.pathname.startsWith('/Sjj1024/PakePlus/')))) {
+                const link = document.createElement('a')
+                link.href = url.href
+                link.target = '_blank'
+                link.rel = 'noopener noreferrer'
+                link.textContent = zh ? '查看详情' : 'Read more'
+                dialog.append(link)
+            }
+        } catch { /* The text is still usable without a link. */ }
     }
+    const close = document.createElement('button')
+    close.textContent = zh ? '关闭' : 'Close'
+    close.addEventListener('click',()=>dialog.close())
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true})
+    dialog.append(close)
+    document.body.append(dialog)
+    dialog.showModal()
+    close.focus()
 }
-
-// init lang and notes
-initLang()
-initNotes()
+showNotice().catch(()=>{}) // Optional local notice. The page is independent of it.

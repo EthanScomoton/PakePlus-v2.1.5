@@ -1,38 +1,17 @@
-// 修改vitepress base
-const fs = require('fs')
-const path = require('path')
-
-// 修改vitepress base
-function gitBase() {
-    console.log('gitBase')
-    const base = '/PakePlus/'
-    const configPath = path.join(__dirname, '../docs/.vitepress/config.ts')
-    const config = fs.readFileSync(configPath, 'utf-8')
-    const newConfig = config.replace("base: '/'", `base: '${base}'`)
-    console.log('newConfig', newConfig)
-    fs.writeFileSync(configPath, newConfig)
+// Build with a per-process base. Never edit docs/.vitepress/config.ts.
+const path = require('node:path')
+const {spawnSync} = require('node:child_process')
+const root = path.resolve(__dirname,'..')
+const args = process.argv.slice(2)
+const env = {...process.env}
+while(args.length) {
+    const option = args.shift()
+    if (option === '--offline') env.PAKE_DOCS_OFFLINE='1'
+    else if (option === 'gitBase') env.PAKE_DOCS_BASE='/PakePlus/'
+    else if (option === '--base' && args[0]) env.PAKE_DOCS_BASE=args.shift()
+    else throw new Error('Usage: node scripts/gitpress.cjs [--offline] [--base /project/]')
 }
-
-function copyStatic() {
-    console.log('copyStatic')
-    const staticPath = path.join(__dirname, '../docs/static')
-    const distStaticPath = path.join(__dirname, '../docs/dist/static')
-    fs.cpSync(staticPath, distStaticPath, { recursive: true })
-    const htmlFiles = ['index_zh.html', 'index_en.html', 'index_ja.html']
-    htmlFiles.forEach((file) => {
-        fs.cpSync(
-            path.join(__dirname, '../docs', file),
-            path.join(__dirname, '../docs/dist', file),
-            { recursive: true }
-        )
-    })
-}
-
-// 根据参数 修改vitepress base 或者 copy /docs/static 到 /docs/dist/static
-const callFunc = process.argv[2]
-console.log('callFunc', callFunc)
-if (callFunc === 'gitBase') {
-    gitBase()
-} else if (callFunc === 'copyStatic') {
-    copyStatic()
-}
+const cli = path.join(root,'node_modules/vitepress/bin/vitepress.js')
+const result = spawnSync(process.execPath,[cli,'build','docs'],{cwd:root,env,stdio:'inherit'})
+if (result.error) throw result.error
+process.exitCode = result.status ?? 1

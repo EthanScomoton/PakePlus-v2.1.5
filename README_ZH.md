@@ -1,3 +1,11 @@
+## PakePlus 2.1.5 桌面维护分支
+
+先看[本机打包指南](docs/zh/guide/local.md)和[模块、数据流与复查方法](MAINTENANCE.md)。本仓库缺少原始 Vue 入口，构建时会校验已有编辑器，再与 Rust 程序一起打包。下方保留上游介绍，下载、云端操作和链接指向上游项目。本分支没有发布安装包。
+
+[English](README.md) · [日本語](README_JP.md)
+
+---
+
 <h4 align="right"> 
 <a href="https://github.com/Sjj1024/PacBao">English</a> 
 <span style="margin: 0 10px;" >中文</span> 

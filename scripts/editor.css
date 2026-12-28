@@ -1,0 +1,340 @@
+/* Small overrides for the archived home view. Retain the editor's theme variables. */
+:root {
+    --pp-heading: #191c20;
+    --pp-secondary: #545961;
+    --pp-focus: #145eb1;
+    --pp-action: 44px;
+    --pp-gap: 12px;
+}
+:root[theme=dark] {
+    --pp-heading: #f0f6fc;
+    --pp-secondary: #c0c7d0;
+    --pp-focus: #8cbfff;
+}
+body, input, button, select, textarea {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#app .homeBox { box-sizing: border-box; min-height: 100vh; min-height: 100dvh; transition: none; }
+#app .homeBox .projectBox .project .addIcon { transition: none; }
+#app .homeBox.isWeb { width: min(100%, max(820px, 60%)) !important; }
+#app .homeBox .homeHeader .toolTips {
+    height: auto;
+    color: var(--pp-secondary);
+}
+#app .homeBox .toolBox .dropdownLink,
+#app .homeBox .toolBox .setIcon {
+    min-width: var(--pp-action);
+    min-height: var(--pp-action);
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    cursor: pointer;
+}
+#app .homeBox .toolBox .iconfont,
+#app .homeBox .toolTips .iconfont,
+#app .homeBox .projectBox .project .addIcon {
+    color: var(--pp-secondary);
+}
+#app .homeBox .projectBox {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: var(--pp-gap);
+}
+#app .homeBox .projectBox .project { min-width: 0; }
+#app .homeBox [tabindex]:focus-visible {
+    outline: 2px solid var(--pp-focus);
+    outline-offset: 2px;
+}
+@media (max-width: 640px) {
+    #app .homeBox { padding: 16px; }
+    #app .homeBox .homeHeader { position: relative; align-items: flex-start; }
+    #app .homeBox .homeHeader .headerTitle {
+        min-height: var(--pp-action);
+        padding-right: calc(3 * var(--pp-action));
+        height: auto;
+        line-height: 1.25;
+    }
+    #app .homeBox .homeHeader .toolBox { position: absolute; top: 0; right: 0; }
+    #app .homeBox .homeHeader .toolTips { margin-top: 4px; font-size: 14px; }
+    #app .homeBox .projectBox { margin-top: 16px; }
+    .el-dialog:has(.creatBranch) .el-button {
+        min-height: var(--pp-action);
+        min-width: var(--pp-action);
+        padding: 8px 12px;
+    }
+    .el-dialog:has(.creatBranch) .el-dialog__headerbtn { width: 44px; height: 44px; }
+    .el-dialog { max-width: calc(100vw - 32px); }
+    .el-message { max-width: calc(100vw - 32px); }
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+    #app .homeBox .projectBox .project { transition: none; }
+    #app .homeBox .projectBox .project:hover { transform: none; }
+}
+
+.el-dialog .creatBranch .creatTips {
+    color: var(--pp-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.el-dialog:has(.creatBranch) .el-button--danger {
+    --el-button-bg-color: #b6333a;
+    --el-button-border-color: #b6333a;
+    --el-button-hover-bg-color: #9c262e;
+    --el-button-hover-border-color: #9c262e;
+}
+.el-dialog:has(.creatBranch) .el-button--success.is-plain {
+    --el-button-text-color: #24642a;
+    --el-button-bg-color: #f2f9f3;
+    --el-button-border-color: #548159;
+    --el-button-hover-bg-color: #24642a;
+    --el-button-hover-border-color: #24642a;
+}
+
+.el-dialog:has(.creatBranch) .el-button.is-disabled {
+    --el-button-disabled-text-color: var(--pp-secondary);
+    --el-button-disabled-bg-color: var(--el-fill-color-light);
+    --el-button-disabled-border-color: var(--el-border-color);
+}
+.el-dialog:has(.creatBranch) .el-input.is-disabled .el-input__inner {
+    -webkit-text-fill-color: var(--pp-secondary);
+}
+
+#app .homeBox .version { color: var(--pp-secondary); }
+#app .homeBox .homeHeader .toolTips .githubIcon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 var(--pp-action);
+    width: var(--pp-action);
+    height: var(--pp-action);
+    margin-left: 0;
+}
+#app .homeBox .projectBox .project[aria-label] .addIcon {
+    top: calc(50% - 14px);
+    font-size: 24px !important;
+}
+#app .homeBox .projectBox .project[aria-label]::after {
+    content: attr(aria-label);
+    position: absolute;
+    inset: calc(50% + 6px) 4px auto;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--pp-secondary);
+    text-align: center;
+}
+.pp-ref-check .el-message-box__message {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.el-dialog .diaContent {
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+.el-dialog:has(.creatBranch) .el-button--primary:not(.is-disabled) {
+    --el-button-bg-color: #145eb1;
+    --el-button-border-color: #145eb1;
+    --el-button-hover-bg-color: #124a88;
+    --el-button-hover-border-color: #124a88;
+}
+
+/* Both platform forms share editBox. Stack the actual fields, without hiding
+   the file picker, window controls or the footer on compact screens. */
+#app .editBox { box-sizing: border-box; }
+#app .editBox.isWeb { width: min(100%, max(880px, 64%)) !important; }
+#app .editBox .homeHeader .toolTips,
+#app .editBox .homeHeader .setting > *,
+#app .editBox .mainEdit .configForm .inLine .formItem .editIcon {
+    color: var(--pp-secondary);
+}
+#app .editBox .homeHeader .toolTips { height: auto; }
+#app .editBox .el-input__inner::placeholder,
+#app .editBox .el-textarea__inner::placeholder { color: var(--pp-secondary); }
+#app .editBox .el-input__wrapper,
+#app .editBox .el-textarea__inner { --el-input-border-color: #828893; }
+#app .editBox .configForm .inLine.checkBox {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    column-gap: 8px;
+}
+#app .editBox .configForm .inLine.checkBox .el-form-item {
+    width: auto !important;
+    max-width: none !important;
+    margin-right: 0;
+    flex-wrap: nowrap;
+}
+#app .editBox .configForm .checkBox .el-form-item__label-wrap {
+    margin-left: 0 !important;
+    flex-shrink: 0;
+}
+@media (max-width: 760px) {
+    #app .editBox { padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
+    #app .editBox .homeHeader { position: relative; align-items: flex-start; }
+    #app .editBox .homeHeader > div:first-child { width: 100%; }
+    #app .editBox .homeHeader .headerTitle {
+        font-size: 17px;
+        padding-right: calc(2 * var(--pp-action));
+        min-height: var(--pp-action);
+        height: auto;
+        line-height: 1.35;
+    }
+    #app .editBox .homeHeader .setting { position: absolute; right: 0; top: 0; }
+    #app .editBox .homeHeader .setting .phone,
+    #app .editBox .homeHeader .setting .desktop,
+    #app .editBox .homeHeader .setting .dropdownLink,
+    #app .editBox .homeHeader .toolTips .document,
+    #app .editBox .rotateIcon {
+        display: inline-grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: var(--pp-action);
+        height: var(--pp-action);
+        margin: 0;
+    }
+    #app .editBox .homeHeader .toolTips {
+        font-size: 14px;
+        line-height: 1.5;
+        margin: 0;
+    }
+    #app .editBox .mainEdit { padding: var(--pp-gap) 0 4px; }
+    #app .editBox .mainEdit .configForm .inLine:not(.checkBox) { display: block; }
+    #app .editBox .mainEdit .configForm .inLine:not(.checkBox) .el-form-item {
+        margin-right: 0;
+        width: 100% !important;
+        max-width: 100%;
+    }
+    #app .editBox .configForm .el-form-item {
+        align-items: center;
+        min-width: 0;
+        margin-bottom: 16px;
+    }
+    #app .editBox .configForm .el-form-item__label-wrap { margin-left: 0 !important; }
+    #app .editBox .configForm .el-form-item__label {
+        height: auto;
+        min-height: 32px;
+        align-items: center;
+        line-height: 1.3;
+    }
+    #app .editBox .configForm .el-form-item__content { min-width: 0; }
+    #app .editBox .mainEdit .configForm .checkBox .el-form-item { margin-bottom: 8px; }
+    #app .editBox .configForm .el-input__wrapper,
+    #app .editBox .configForm .el-radio,
+    #app .editBox .configForm .el-checkbox,
+    #app .editBox .configForm .checkBox .el-form-item,
+    #app .editBox .footerBox .el-button { min-height: var(--pp-action); }
+    #app .editBox .configForm .el-input__inner { font-size: 16px; }
+    #app .editBox .configForm .el-form-item__content:has(.rotateIcon) .el-input {
+        width: min(100px, calc((100% - 76px) / 2)) !important;
+        min-width: 60px;
+    }
+    #app .editBox .configForm .el-radio-group { column-gap: 16px; }
+    #app .editBox .configForm .el-radio-group .el-radio { margin: 0; }
+    #app .editBox .footerBox { margin: 4px 0 8px; gap: 8px; flex-wrap: wrap; }
+    #app .editBox .footerBox .el-button { flex: 1; margin: 0; }
+}
+@media (max-width: 560px) {
+    #app .editBox .configForm > .el-form-item { display: block; }
+    #app .editBox .configForm .inLine.checkBox {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #app .editBox .configForm .checkBox .el-form-item__label-wrap {
+        max-width: calc(100% - 36px);
+    }
+}
+
+#app .editBox .el-input-group__append:has(.local-project) { display: none; }
+#app .editBox .el-input:has(.local-project) .el-input__wrapper { border-radius: var(--el-input-border-radius, 4px); }
+#app .editBox .el-radio.is-checked .el-radio__label,
+#app .editBox .footerBox .el-button:is(:hover, :focus) { color: var(--pp-focus); }
+#app .editBox .el-radio__input.is-checked .el-radio__inner,
+#app .editBox .el-checkbox__input.is-checked .el-checkbox__inner {
+    border-color: #145eb1;
+    background: #145eb1;
+}
+#app .editBox .el-radio__inner,
+#app .editBox .el-checkbox__inner,
+#app .editBox .footerBox .el-button { border-color: #828893; }
+#app .editBox .el-select .el-select__placeholder,
+#app .editBox .el-textarea.is-disabled .el-textarea__inner {
+    color: var(--pp-secondary);
+    -webkit-text-fill-color: var(--pp-secondary);
+}
+#app .editBox .el-form-item:has(.el-select) { min-width: 0; }
+#app .editBox .configForm .checkBox .el-form-item:has(.el-select) {
+    grid-column: span 2;
+}
+#app .editBox .configForm .checkBox .el-select {
+    width: min(100%, 168px) !important;
+}
+#app .editBox .el-select .el-select__wrapper { --el-border-color: #828893; }
+#app .editBox .homeHeader .setting .phone,
+#app .editBox .homeHeader .setting .dropdownLink,
+#app .editBox .configForm [role=button],
+#app .editBox .homeHeader [role=button] {
+    min-width: 24px;
+    min-height: 24px;
+    cursor: pointer;
+}
+#app .editBox [tabindex]:focus-visible,
+#app .editBox .footerBox button:focus-visible {
+    outline: 2px solid var(--pp-focus);
+    outline-offset: 2px;
+}
+@media (max-width: 760px) {
+    #app .editBox .mainEdit .configForm .checkBox [role=button],
+    #app .editBox .configForm .checkBox .el-select .el-select__wrapper,
+    #app .editBox .homeHeader .headerTitle .backBox {
+        min-height: var(--pp-action);
+        min-width: var(--pp-action);
+    }
+    #app .editBox .configForm .checkBox .el-checkbox {
+        justify-content: center;
+        width: var(--pp-action);
+        max-width: 100%;
+    }
+    #app .editBox .configForm .checkBox .el-checkbox__label:empty { display: none; }
+    #app .editBox .configForm .inLine:not(.checkBox) .el-form-item__label-wrap {
+        display: flex;
+        min-width: 78px;
+    }
+    #app .editBox .configForm .inLine:not(.checkBox) .el-form-item__label {
+        justify-content: flex-start;
+    }
+    #app .editBox .configForm .checkBox .el-form-item__label {
+        padding-right: 4px;
+        overflow-wrap: anywhere;
+    }
+    #app .editBox .configForm .el-radio-group { gap: 0 16px; }
+    #app .editBox .footerBox .el-button { padding: 8px; white-space: normal; line-height: 1.25; height: auto; }
+}
+
+.el-message-box.pp-ref-check .el-button--primary,
+.el-dialog:has(.tokenInput, .diaContent) .el-button--primary {
+    --el-button-bg-color: #145eb1;
+    --el-button-border-color: #145eb1;
+    --el-button-hover-bg-color: #124a88;
+    --el-button-hover-border-color: #124a88;
+}
+@media (max-width: 760px) {
+    .el-message-box.pp-ref-check .el-button,
+    .el-dialog:has(.tokenInput, .diaContent) .el-button,
+    .el-message-box.pp-ref-check .el-message-box__headerbtn {
+        min-height: var(--pp-action);
+        min-width: var(--pp-action);
+    }
+    .el-message-box.pp-ref-check {
+        max-width: calc(100vw - 32px);
+    }
+}
+@media (max-width: 420px) {
+    #app .editBox .mainEdit .configForm .inLine:not(.checkBox) .el-form-item {
+        display: block;
+    }
+}
+
+#app .editBox .homeHeader .headerTitle,
+#app .editBox .homeHeader .headerTitle span,
+#app .editBox .homeHeader .headerTitle .backBox {
+    color: var(--pp-heading);
+    -webkit-text-fill-color: currentColor;
+}

@@ -1,3 +1,11 @@
+## PakePlus 2.1.5 desktop maintenance branch
+
+Start with the [build guide](docs/guide/local.md) or the [Chinese maintenance notes](MAINTENANCE.md). This branch builds the Rust host around the checked-in editor. The original Vue entry is missing. Release downloads, cloud instructions and project links below refer to the upstream project. This branch does not publish installers.
+
+[中文说明](README_ZH.md) · [日本語](README_JP.md)
+
+---
+
 <h4 align="right"> 
 <span href=".README.md">English</span> 
 <a href="https://ppofficial.netlify.app/zh/" 

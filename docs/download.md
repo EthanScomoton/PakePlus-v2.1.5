@@ -1,7 +1,7 @@
 ---
+title: Upstream downloads
 layout: page
 ---
-
 <DownPage />
 
 <script setup>

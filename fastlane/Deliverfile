@@ -1,5 +1,5 @@
 submit_for_review false
-app_identifier "你的BundleId"
+app_identifier ENV.fetch('APP_IDENTIFIER')
 precheck_include_in_app_purchases false
-force true
-api_key_path "./fastlane/api_key.json"
+force false
+api_key_path ENV.fetch('APP_STORE_CONNECT_API_KEY_PATH')
